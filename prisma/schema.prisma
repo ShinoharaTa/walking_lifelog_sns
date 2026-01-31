@@ -1,0 +1,116 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ユーザー
+model User {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique
+  displayName  String   @map("display_name")
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  avatarUrl    String?  @map("avatar_url")
+  bio          String?
+  ratingTier   String   @default("walker") @map("rating_tier")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  posts      Post[]
+  reactions  Reaction[]
+  dailySteps DailySteps[]
+  stats      UserStats?
+
+  @@map("users")
+}
+
+// 投稿
+model Post {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  content   String
+  imageUrl  String?  @map("image_url")
+  location  String?  @map("location")
+  stepCount Int      @map("step_count")
+  slotUsed  Int      @map("slot_used")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reactions Reaction[]
+
+  @@index([userId])
+  @@index([createdAt(sort: Desc)])
+  @@map("posts")
+}
+
+// リアクション
+model Reaction {
+  id           Int      @id @default(autoincrement())
+  userId       Int      @map("user_id")
+  postId       Int      @map("post_id")
+  reactionType String   @map("reaction_type")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId, reactionType])
+  @@index([postId])
+  @@index([userId])
+  @@map("reactions")
+}
+
+// 日別歩数
+model DailySteps {
+  id             Int      @id @default(autoincrement())
+  userId         Int      @map("user_id")
+  stepDate       DateTime @map("step_date")
+  stepCount      Int      @default(0) @map("step_count")
+  slotsAvailable Int      @default(0) @map("slots_available")
+  slotsUsed      Int      @default(0) @map("slots_used")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, stepDate])
+  @@index([userId, stepDate])
+  @@map("daily_steps")
+}
+
+// ユーザー統計
+model UserStats {
+  id                     Int      @id @default(autoincrement())
+  userId                 Int      @unique @map("user_id")
+  totalSteps             Int      @default(0) @map("total_steps")
+  totalPosts             Int      @default(0) @map("total_posts")
+  totalReactionsReceived Int      @default(0) @map("total_reactions_received")
+  totalPoints            Int      @default(0) @map("total_points")
+  ratingTier             String   @default("walker") @map("rating_tier")
+  updatedAt              DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([totalPoints(sort: Desc)])
+  @@map("user_stats")
+}
+
+// アプリ設定
+model AppConfig {
+  id          Int      @id @default(autoincrement())
+  configKey   String   @unique @map("config_key")
+  configValue String   @map("config_value")
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("app_config")
+}
