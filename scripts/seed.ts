@@ -259,8 +259,14 @@ async function seed() {
 
     for (let j = 0; j < numPosts; j++) {
       const daysAgo = randomInt(0, 30);
+      // UTCで日時を生成（過去の日時を確実に生成）
       const createdAt = new Date(now.getTime() - daysAgo * 24 * 60 * 60 * 1000);
-      createdAt.setHours(randomInt(6, 22), randomInt(0, 59), 0, 0);
+      // UTC時刻で設定（JSTの6-22時をUTCの21時-13時に変換）
+      const hourJST = randomInt(6, 22);
+      const minute = randomInt(0, 59);
+      // JSTからUTCに変換（JST = UTC + 9時間なので、UTC = JST - 9時間）
+      const hourUTC = hourJST - 9;
+      createdAt.setUTCHours(hourUTC < 0 ? hourUTC + 24 : hourUTC, minute, 0, 0);
 
       const stepCount = randomInt(2000, 15000);
       const slotUsed = randomInt(1, Math.min(Math.floor(stepCount / 1000), 20));
